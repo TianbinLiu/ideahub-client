@@ -1,11 +1,11 @@
 /**
- * /download —— 安卓 App 的安装包下载页。现在有两个 App：启梦、诗绘。
+ * /download —— 启梦、诗绘、安心看股与启梦老师。
  *
- * 数据只有一处出处：服务端的 `/api/app[/<id>]/latest.json`（它再从各自的 GitHub Release
+ * 启梦、诗绘沿用服务端的 `/api/app[/<id>]/latest.json`（它再从各自的 GitHub Release
  * 转一手，版本号/大小/sha256 由各 App 仓的发版脚本生成）。**这一页不许写死任何版本号** ——
  * 写死的那一刻它就开始过期，而且没有人会发现。
  *
- * ★ 版本信息取不到时**照样给下载按钮**：按钮打的是服务端固定短链，跟清单不是同一条链路。
+ * ★ 启梦、诗绘的版本信息取不到时**照样给下载按钮**：按钮打的是服务端固定短链，跟清单不是同一条链路。
  *   清单挂了就少显示几行字，不该把人直接挡在门外。
  *
  * ★ 每个 App 的清单**各拉各的**：一个挂了不影响另一个显示（服务端的缓存也是分开的）。
@@ -15,7 +15,8 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import StockBookCard from "../components/StockBookCard";
 import { AlertTriangle, Download, GraduationCap, ShieldCheck, Smartphone } from "lucide-react";
 import { appDownloadUrl, getAppLatest, type AppId, type AppRelease } from "../api";
 import SiteFooter from "../components/SiteFooter";
@@ -170,6 +171,7 @@ function AppCard({ app, platform, pageUrl }: { app: AppMeta; platform: Platform;
 
 export default function DownloadPage() {
   const { t } = useTranslation();
+  const { hash } = useLocation();
   const platform = useMemo(() => detectPlatform(), []);
   const inAppBrowser = useMemo(() => isInAppBrowser(), []);
   const pageUrl =
@@ -215,7 +217,17 @@ export default function DownloadPage() {
         ))}
       </div>
 
-      {/* 第三张卡：启梦老师（网页版，tutor 仓 docs/06 §5.1）—— 不是安装包，是官网 /tutor。这一页已列启梦 + 诗绘，天然是产品系列页；
+      {/* ★ 与同一发行目录的客户端共用清单；二维码保留独立锚点，手机扫码后不必找卡片。 */}
+      <StockBookCard
+        jump={hash === "#stockbook"}
+        ios={platform === "ios"}
+        inAppBrowser={inAppBrowser}
+        qr={platform === "desktop" && pageUrl && (
+          <QrCard url={pageUrl + "#stockbook"} caption={t("download.qrCaptionApp", { app: t("download.stockbook.name") })} />
+        )}
+      />
+
+      {/* 启梦老师（网页版，tutor 仓 docs/06 §5.1）—— 不是安装包，是官网 /tutor。这一页已列启梦 + 诗绘，天然是产品系列页；
           不塞进 apps[]：AppCard 整个是围着 APK 清单 / 校验和 / 二维码长的。?from=download 只用来记引流（服务端只记不奖励、落地后抹掉） */}
       <section className="mt-4 rounded-2xl border border-gray-800 bg-gray-900 p-5" data-testid="download-tutor-card">
         <div className="flex items-start gap-4">
@@ -231,7 +243,7 @@ export default function DownloadPage() {
         </Link>
       </section>
 
-      {/* 装法两个 App 完全一样，只讲一遍 */}
+      {/* 启梦、诗绘共用装法；安心看股保存本机记录，不能套用下面的卸载提示。 */}
       <section className="mt-4 rounded-2xl border border-gray-800 bg-gray-900 p-5">
         <h2 className="font-semibold text-white">{t("download.howToTitle")}</h2>
         <ol className="mt-3 space-y-2 text-sm text-gray-300">
